@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="my" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MMVoiceNote — AI GURU Tech. မှ ဖန်တီးသည်</title>
+    <meta name="description" content="မြန်မာနှင့် English ၂ ဘာသာသုံး AI Voice Note Web App (STT & TTS)">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MMVoiceNote">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23312e81'/%3E%3Cstop offset='50%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Cpath d='M256 112a56 56 0 0 0-56 56v96a56 56 0 0 0 112 0v-96a56 56 0 0 0-56-56z' fill='%23a5f3fc'/%3E%3Cpath d='M160 256a96 96 0 0 0 192 0M256 352v56M208 408h96' stroke='white' stroke-width='28' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '"Noto Sans Myanmar"', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Supabase JS v2 CDN (User Auth & Cloud Sync) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Google Fonts: Inter & Noto Sans Myanmar -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+            line-height: 1.65;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+            70% { transform: scale(1.03); box-shadow: 0 0 0 22px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+        .sidebar-transition {
+            transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen overflow-x-hidden">
+
+    <!-- ==================== MOBILE SIDEBAR BACKDROP ==================== -->
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- ==================== COLLAPSIBLE SIDEBAR NAVIGATION ==================== -->
+    <aside id="sidebar" class="sidebar-transition fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl lg:shadow-none flex flex-col -translate-x-full">
+        <!-- Sidebar Brand Header -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-900 via-teal-600 to-emerald-400 flex items-center justify-center text-white shadow-md shadow-teal-500/20 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="font-bold text-sm text-slate-900 dark:text-white leading-tight truncate">MMVoiceNote</p>
+                    <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">AI GURU Tech. မှ ဖန်တီးသည်</p>
+                </div>
+            </div>
+            <button id="closeSidebarBtn" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400" aria-label="Close Menu">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Sidebar Account & Cloud Sync Panel -->
+        <div class="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50">
+            <!-- Guest View -->
+            <div id="sidebarAuthGuest" class="space-y-2">
+                <div class="flex items-center gap-2.5 px-1">
+                    <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-sm shrink-0">👤</div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">Guest Mode</p>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Cloud Sync အတွက် Login ဝင်ပါ</p>
+                    </div>
+                </div>
+                <button id="sidebarLoginBtn" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                    <span>🔐</span> <span>Login / အကောင့်ဖွင့်ရန်</span>
+                </button>
+            </div>
+
+            <!-- Logged In View -->
+            <div id="sidebarAuthUser" class="hidden space-y-2">
+                <div class="flex items-center gap-2.5 px-1">
+                    <div id="userAvatarBadge" class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-emerald-500 text-white font-bold text-xs flex items-center justify-center shrink-0">U</div>
+                    <div class="min-w-0 flex-1">
+                        <p id="userEmailLabel" class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">user@example.com</p>
+                        <p id="cloudSyncStatusText" class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium truncate">☁️ Cloud Sync ချိတ်ဆက်ပြီး</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="sidebarCloudSyncNowBtn" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition">
+                        ☁️ Sync Now
+                    </button>
+                    <button id="sidebarLogoutBtn" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                        🚪 Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Main Navigation -->
+        <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
+            <p class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">လုပ်ဆောင်ချက်များ</p>
+
+            <button data-nav="stt" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <span class="text-lg">🎙️</span>
+                <div class="text-left">
+                    <p class="leading-tight">STT (အသံ ➔ စာသား)</p>
+                    <p class="text-[10px] opacity-75 font-normal">အသံသွင်းပြီး စာသားပြောင်းရန်</p>
+                </div>
+            </button>
+
+            <button data-nav="tts" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <span class="text-lg">🔊</span>
+                <div class="text-left">
+                    <p class="leading-tight">TTS (စာသား ➔ အသံ)</p>
+                    <p class="text-[10px] opacity-75 font-normal">စာရိုက်ပြီး အသံ ၆ မျိုးဖြင့် ဖတ်ပြရန်</p>
+                </div>
+            </button>
+
+            <button data-nav="notes" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <div class="flex items-center gap-3">
+                    <span class="text-lg">📝</span>
+                    <div class="text-left">
+                        <p class="leading-tight">မှတ်စုများ (Notes)</p>
+                        <p class="text-[10px] opacity-75 font-normal">သိမ်းထားသော မှတ်စုအားလုံး</p>
+                    </div>
+                </div>
+                <span id="sidebarNotesCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">0</span>
+            </button>
+
+            <div class="pt-4">
+                <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">စနစ် နှင့် Backup</p>
+
+                <button id="themeToggleBtn" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <span class="flex items-center gap-2.5"><span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode ပြောင်းရန်</span></span>
+                </button>
+
+                <button id="exportBackupBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <span>💾</span> <span>မှတ်စုအားလုံး Backup (.json)</span>
+                </button>
+
+                <label class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+                    <span>📂</span> <span>Backup ပြန်ထည့်ရန် (.json)</span>
+                    <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden">
+                </label>
+
+                <button id="installPwaBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/80 dark:border-teal-800/80 mt-2 transition">
+                    <span>📲</span> <span>App အဖြစ် Install လုပ်ရန်</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-center">
+            <p class="text-[10px] text-slate-400">MMVoiceNote v3.3 · Offline-First PWA</p>
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN APP WRAPPER ==================== -->
+    <div id="mainWrapper" class="min-h-screen flex flex-col transition-all duration-300">
+
+        <!-- TOP STICKY HEADER -->
+        <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+            <div class="max-w-4xl mx-auto px-3 sm:px-5 h-15 py-2.5 flex items-center justify-between gap-2">
+                <!-- Left: Menu Toggle + Logo + Brand -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button id="openSidebarBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0" aria-label="Toggle Menu" title="Menu ဖွင့်/ပိတ်">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                        </svg>
+                    </button>
+
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-900 via-teal-600 to-emerald-400 flex items-center justify-center text-white shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                        </svg>
+                    </div>
+
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-slate-900 dark:text-white">MMVoiceNote</h1>
+                            <span class="text-[10px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/80 whitespace-nowrap">AI GURU Tech. မှ ဖန်တီးသည်</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Pending Sync + Auth + Network Pill -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="headerSyncBtn" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                        <span>🔄</span>
+                        <span id="headerSyncCount">Sync</span>
+                    </button>
+                    <button id="headerAuthBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 transition" title="Login / Cloud Sync">
+                        <span id="headerAuthIcon">🔐</span>
+                        <span id="headerAuthText" class="hidden sm:inline">Login</span>
+                    </button>
+                    <div id="networkPill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="networkText" class="hidden sm:inline">Online</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== MAIN CONTENT AREA ==================== -->
+        <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 pt-4 pb-24 lg:pb-10">
+
+            <!-- ========================================================== -->
+            <!-- VIEW 1: STT (SPEECH TO TEXT — DEDICATED RECORDING SECTION) -->
+            <!-- ========================================================== -->
+            <section id="viewStt" class="space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-5">
+                    <!-- Section Header & Language Selector -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-base">🎙️</span>
+                                <span>အသံမှ စာသားပြောင်းရန် (STT)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">မိုက်ခရိုဖုန်းနှိပ်၍ စကားပြောပါ (သို့မဟုတ်) အသံဖိုင်တင်၍ စာသားပြောင်းပါ</p>
+                        </div>
+
+                        <!-- Language Pills -->
+                        <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 self-start sm:self-auto">
+                            <button data-lang="bilingual" class="lang-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">🇲🇲+🇬🇧 ၂ ဘာသာ</button>
+                            <button data-lang="my" class="lang-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">🇲🇲 မြန်မာ</button>
+                            <button data-lang="en" class="lang-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">🇬🇧 English</button>
+                        </div>
+                    </div>
+
+                    <!-- Dedicated Microphone Recorder Area -->
+                    <div class="rounded-3xl bg-gradient-to-b from-slate-50 to-emerald-50/40 dark:from-slate-950 dark:to-emerald-950/20 border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col items-center justify-center gap-4">
+                        <!-- Live Waveform Canvas -->
+                        <canvas id="waveformCanvas" class="w-full h-16 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800"></canvas>
+
+                        <!-- Timer & Status -->
+                        <div class="text-center">
+                            <p id="recordTimer" class="text-2xl font-extrabold font-mono tracking-wider text-slate-800 dark:text-slate-100">00:00</p>
+                            <p id="recordStatusText" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">အသံစတင်ဖမ်းရန် မိုက်ခရိုဖုန်းခလုတ်ကို နှိပ်ပါ</p>
+                        </div>
+
+                        <!-- Main Microphone Button + Upload Audio -->
+                        <div class="flex items-center justify-center gap-4">
+                            <button id="recordBtn" class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl shadow-emerald-500/30 flex items-center justify-center active:scale-95 transition" aria-label="Record Audio">
+                                <svg id="micIcon" class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                                </svg>
+                                <svg id="stopIcon" class="w-8 h-8 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                    <rect x="6" y="6" width="12" height="12" rx="2.5"/>
+                                </svg>
+                            </button>
+
+                            <label class="flex flex-col items-center justify-center px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer shadow-xs transition">
+                                <span class="text-lg">📁</span>
+                                <span class="mt-0.5">အသံဖိုင်တင်ရန်</span>
+                                <input id="audioUploadInput" type="file" accept="audio/*" class="hidden">
+                            </label>
+                        </div>
+
+                        <!-- Processing Indicator -->
+                        <div id="sttProcessingBar" class="hidden w-full max-w-sm flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+                            <svg class="animate-spin w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                            </svg>
+                            <span>AI ဖြင့် အသံမှ စာသားပြောင်းနေပါသည်...</span>
+                        </div>
+                    </div>
+
+                    <!-- STT Output & Editor Area -->
+                    <div class="space-y-3 pt-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">📄 စာသားရလဒ် (STT Output)</label>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button id="sttCleanBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition">✨ သန့်စင်</button>
+                                <button id="sttSummarizeBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800 transition">📝 အနှစ်ချုပ်</button>
+                                <button id="sttSendToTtsBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition">🔊 TTS ပို့မည်</button>
+                                <button id="sttCopyBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">📋 Copy</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input id="sttTitleInput" type="text" placeholder="မှတ်စုခေါင်းစဉ် (အလိုအလျောက်ဖြည့်ပေးမည်)" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <select id="sttCategorySelect" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="ကိုယ်ရေးကိုယ်တာ">📌 ကိုယ်ရေးကိုယ်တာ</option>
+                                <option value="အလုပ်">💼 အလုပ်</option>
+                                <option value="အစည်းအဝေး">🤝 အစည်းအဝေး</option>
+                                <option value="စိတ်ကူး">💡 စိတ်ကူး</option>
+                            </select>
+                        </div>
+
+                        <textarea id="sttOutputText" rows="5" placeholder="အသံသွင်းပြီးပါက စာသားများ ဤနေရာတွင် ပေါ်လာပါမည်... (ကိုယ်တိုင်လည်း တည်းဖြတ်နိုင်ပါသည်)" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-y"></textarea>
+
+                        <!-- Recorded Audio Preview -->
+                        <div id="sttAudioPreviewWrap" class="hidden p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex flex-col sm:flex-row items-center gap-2.5">
+                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">🎧 မူရင်းအသံ:</span>
+                            <audio id="sttAudioPlayer" controls class="w-full h-9"></audio>
+                        </div>
+
+                        <!-- Save & Clear Actions -->
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button id="sttClearBtn" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">ရှင်းလင်းမည်</button>
+                            <button id="sttSaveNoteBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-600/20 active:scale-95 transition">💾 မှတ်စုသိမ်းမည်</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VIEW 2: TTS (TEXT TO SPEECH — 6 VOICE PROFILES)            -->
+            <!-- ========================================================== -->
+            <section id="viewTts" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-5">
+                    <!-- Section Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 flex items-center justify-center text-base">🔊</span>
+                                <span>စာသားမှ အသံပြောင်းရန် (TTS)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">မြန်မာ (သို့) English စာသားရိုက်ထည့်ပြီး နှစ်သက်ရာ အသံအမျိုးအစားဖြင့် နားထောင်ပါ</p>
+                        </div>
+                        <button id="ttsNewTextBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition">
+                            ＋ စာသစ်ရိုက်ရန်
+                        </button>
+                    </div>
+
+                    <!-- Text Input Area -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label for="ttsInputText" class="text-xs font-bold text-slate-700 dark:text-slate-300">✍️ အသံပြောင်းလိုသော စာသား</label>
+                            <span id="ttsCharCount" class="text-[11px] font-medium text-slate-400">0 စာလုံး</span>
+                        </div>
+                        <textarea id="ttsInputText" rows="5" placeholder="ဤနေရာတွင် မြန်မာဘာသာ သို့မဟုတ် English စာသားများကို ရိုက်ထည့်ပါ (သို့မဟုတ်) Paste ချပါ..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+                    </div>
+
+                    <!-- 6 Voice Profiles (Gender & Age Selector) -->
+                    <div class="space-y-2.5">
+                        <p class="text-xs font-bold text-slate-700 dark:text-slate-300">🎭 အသံအမျိုးအစား ရွေးချယ်ရန် (ကျား/မ · ကလေး · လူငယ် · လူကြီး)</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <button type="button" data-voice="child_female" class="voice-btn p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xl">👧</span>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">ကလေးအသံ (မ)</p>
+                                        <p class="text-[10px] opacity-75">သွက်လက်ကြည်လင်</p>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <button type="button" data-voice="child_male" class="voice-btn p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xl">👦</span>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">ကလေးအသံ (ကျား)</p>
+                                        <p class="text-[10px] opacity-75">တက်ကြွပျော်ရွှင်</p>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <button type="button" data-voice="youth_female" class="voice-btn p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xl">👩</span>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">လူငယ်အသံ (မ)</p>
+                                        <p class="text-[10px] opacity-75">ချိုသာပြတ်သား</p>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <button type="button" data-voice="youth_male" class="voice-btn p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xl">👨</span>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">လူငယ်အသံ (ကျား)</p>
+                                        <p class="text-[10px] opacity-75">ကြည်လင်ဖော်ရွေ</p>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <button type="button" data-voice="adult_female" class="voice-btn p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xl">👩‍🦳</span>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">လူကြီးအသံ (မ)</p>
+                                        <p class="text-[10px] opacity-75">တည်ငြိမ်နွေးထွေး</p>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <button type="button" data-voice="adult_male" class="voice-btn p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xl">👨‍🦳</span>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">လူကြီးအသံ (ကျား)</p>
+                                        <p class="text-[10px] opacity-75">သြဇာရှိတည်ငြိမ်</p>
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Speed & Generate Controls -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">⚡ အမြန်နှုန်း:</span>
+                            <select id="ttsSpeedSelect" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none">
+                                <option value="0.85">0.85x (နှေး)</option>
+                                <option value="1.0" selected>1.0x (ပုံမှန်)</option>
+                                <option value="1.25">1.25x (မြန်)</option>
+                                <option value="1.5">1.5x (အလွန်မြန်)</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button id="ttsStopBtn" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-red-100 hover:bg-red-200 text-red-700 dark:bg-red-950/60 dark:text-red-300 transition">⏹️ ရပ်မည်</button>
+                            <button id="ttsGenerateBtn" class="flex-1 sm:flex-none px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white shadow-lg shadow-indigo-500/20 active:scale-95 transition flex items-center justify-center gap-2">
+                                <span>🔊</span>
+                                <span id="ttsBtnText">အသံထုတ်ပြီး ဖတ်ပြမည်</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TTS Output Audio Player -->
+                    <div id="ttsOutputCard" class="hidden p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/80 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <p id="ttsResultLabel" class="text-xs font-bold text-indigo-800 dark:text-indigo-300">🎧 ထုတ်လုပ်ပြီးသော အသံဖိုင်</p>
+                            <div class="flex items-center gap-1.5">
+                                <a id="ttsDownloadLink" download="mmvoicenote_tts.wav" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-100 transition">⬇️ .WAV သိမ်းမည်</a>
+                                <button id="ttsSaveAsNoteBtn" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">💾 မှတ်စုသိမ်း</button>
+                            </div>
+                        </div>
+                        <audio id="ttsAudioPlayer" controls class="w-full h-10"></audio>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VIEW 3: SAVED NOTES LIST & MANAGEMENT                      -->
+            <!-- ========================================================== -->
+            <section id="viewNotes" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span>📝</span> <span>သိမ်းထားသော မှတ်စုများ</span>
+                        </h2>
+                        <div class="relative flex-1 sm:max-w-xs">
+                            <input id="noteSearchInput" type="search" placeholder="🔍 မှတ်စု ရှာဖွေရန်..." class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Category Filter Pills -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                        <button data-cat="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">အားလုံး</button>
+                        <button data-cat="ကိုယ်ရေးကိုယ်တာ" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition">📌 ကိုယ်ရေးကိုယ်တာ</button>
+                        <button data-cat="အလုပ်" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition">💼 အလုပ်</button>
+                        <button data-cat="အစည်းအဝေး" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition">🤝 အစည်းအဝေး</button>
+                        <button data-cat="စိတ်ကူး" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition">💡 စိတ်ကူး</button>
+                    </div>
+                </div>
+
+                <!-- Notes Grid -->
+                <div id="notesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+                <!-- Empty State -->
+                <div id="notesEmptyState" class="hidden text-center py-12 px-4 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
+                    <p class="text-3xl mb-2">📭</p>
+                    <p class="text-sm font-bold text-slate-700 dark:text-slate-300">မှတ်စု မရှိသေးပါ</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">STT သို့မဟုတ် TTS အကွက်မှ မှတ်စုအသစ်များ ဖန်တီးသိမ်းဆည်းနိုင်ပါသည်</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5">
+            <div class="max-w-md mx-auto grid grid-cols-3 gap-1">
+                <button data-nav="stt" class="mobile-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold transition">
+                    <span class="text-lg leading-none">🎙️</span>
+                    <span class="mt-1">STT (အသံ)</span>
+                </button>
+                <button data-nav="tts" class="mobile-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold transition">
+                    <span class="text-lg leading-none">🔊</span>
+                    <span class="mt-1">TTS (ဖတ်ပြ)</span>
+                </button>
+                <button data-nav="notes" class="mobile-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold transition relative">
+                    <span class="text-lg leading-none">📝</span>
+                    <span class="mt-1">မှတ်စု (<span id="mobileNotesCount">0</span>)</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== EDIT NOTE MODAL ==================== -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">✏️ မှတ်စု ပြင်ဆင်ရန်</h3>
+                <button id="closeEditModalBtn" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <input id="editTitleInput" type="text" placeholder="ခေါင်းစဉ်" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <select id="editCategorySelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none">
+                <option value="ကိုယ်ရေးကိုယ်တာ">📌 ကိုယ်ရေးကိုယ်တာ</option>
+                <option value="အလုပ်">💼 အလုပ်</option>
+                <option value="အစည်းအဝေး">🤝 အစည်းအဝေး</option>
+                <option value="စိတ်ကူး">💡 စိတ်ကူး</option>
+            </select>
+            <textarea id="editContentInput" rows="6" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <div class="flex justify-end gap-2 pt-1">
+                <button id="cancelEditBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">ပယ်ဖျက်</button>
+                <button id="saveEditBtn" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">သိမ်းဆည်းမည်</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DELETE CONFIRM MODAL ==================== -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="text-center space-y-1.5">
+                <p class="text-3xl">🗑️</p>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">မှတ်စု ဖျက်မှာသေချာပါသလား?</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">ဖျက်ပြီးပါက ပြန်လည်ရယူနိုင်မည် မဟုတ်ပါ။</p>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="cancelDeleteBtn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">မဖျက်ပါ</button>
+                <button id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">ဖျက်မည်</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== AUTH / LOGIN MODAL (SUPABASE) ==================== -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">☁️</span>
+                    <h3 id="authModalTitle" class="font-bold text-base text-slate-900 dark:text-white">အကောင့်ဝင်ရန် (Login)</h3>
+                </div>
+                <button id="closeAuthModalBtn" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+            </div>
+
+            <!-- Auth Mode Switcher -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                <button id="authTabLogin" type="button" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 shadow-xs transition">Login ဝင်မည်</button>
+                <button id="authTabSignup" type="button" class="py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition">အကောင့်သစ်ဖွင့်မည်</button>
+            </div>
+
+            <form id="authForm" class="space-y-3">
+                <div>
+                    <label for="authEmailInput" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Email လိပ်စာ</label>
+                    <input id="authEmailInput" type="email" required placeholder="name@example.com" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="authPasswordInput" class="text-xs font-semibold text-slate-600 dark:text-slate-300">စကားဝှက် (Password)</label>
+                    <input id="authPasswordInput" type="password" required minlength="6" placeholder="အနည်းဆုံး ၆ လုံး..." class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <p id="authErrorMsg" class="hidden text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-3 py-2 rounded-xl"></p>
+                <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white shadow-md transition">
+                    🔐 Login ဝင်မည်
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastContainer" class="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- ==================== COMPLETE APPLICATION LOGIC ==================== -->
+    <script>
+        /**
+         * MMVoiceNote v3.3 — Created by AI GURU Tech.
+         * Complete Single-File Production PWA:
+         * - Dedicated STT & TTS (6 Gender/Age Voices) + Notes Manager
+         * - Offline-First IndexedDB + Auto-Sync Queue
+         * - Python FastAPI Backend Integration + Direct Preview Fallback
+         * - Supabase User Authentication & Hybrid Cloud Sync
+         */
+
+        // ==================== PRODUCTION CONFIGURATION ====================
+        const APP_CONFIG = {
+            appName: "MMVoiceNote",
+            creator: "AI GURU Tech.",
+
+            // 1. Python FastAPI Backend (Render.com URL)
+            // Public တင်သည့်အခါ useBackend ကို true ပြောင်းပြီး backendBaseUrl တွင် Render URL ထည့်ပါ
+            useBackend: false,
+            backendBaseUrl: "https://your-mmvoicenote-backend.onrender.com",
+
+            // 2. Supabase Cloud Sync (Project Settings -> API မှ ရယူထည့်ပါ)
+            supabaseUrl: "",
+            supabaseAnonKey: "",
+
+            // 3. Direct Preview Mode (Public တွင် ဗလာထားပါ)
+            geminiApiKey: "",
+            geminiTextModel: "gemini-3-flash-preview",
+            geminiTtsModel: "gemini-2.5-flash-preview-tts"
+        };
+
+        const VOICE_PROFILES = {
+            child_female: { label: "ကလေးအသံ (မ)", voiceName: "Leda", stylePrompt: "Speak in a bright, cheerful, high-pitched young girl child's voice" },
+            child_male:   { label: "ကလေးအသံ (ကျား)", voiceName: "Puck", stylePrompt: "Speak in an energetic, playful young boy child's voice" },
+            youth_female: { label: "လူငယ်အသံ (မ)", voiceName: "Aoede", stylePrompt: "Speak in a clear, natural, friendly young woman's voice" },
+            youth_male:   { label: "လူငယ်အသံ (ကျား)", voiceName: "Fenrir", stylePrompt: "Speak in a lively, clear, friendly young man's voice" },
+            adult_female: { label: "လူကြီးအသံ (မ)", voiceName: "Kore", stylePrompt: "Speak in a calm, warm, mature adult woman's voice" },
+            adult_male:   { label: "လူကြီးအသံ (ကျား)", voiceName: "Charon", stylePrompt: "Speak in a deep, steady, authoritative mature adult man's voice" }
+        };
+
+        let supabaseClient = null;
+        let deferredPwaPrompt = null;
+
+        // ==================== APP STATE ====================
+        const state = {
+            activeView: "stt",
+            sidebarOpen: false,
+            notes: [],
+            user: null,
+            authMode: "login",
+            isCloudSyncing: false,
+            selectedLang: "bilingual",
+            selectedVoice: "youth_female",
+            selectedCategoryFilter: "all",
+            searchQuery: "",
+            isRecording: false,
+            mediaRecorder: null,
+            mediaStream: null,
+            audioChunks: [],
+            audioContext: null,
+            analyser: null,
+            animFrameId: null,
+            recordStartTime: 0,
+            recordTimerInterval: null,
+            currentRecordedBlob: null,
+            currentRecordedUrl: null,
+            currentTtsUrl: null,
+            editingNoteId: null,
+            deletingNoteId: null,
+            noteAudioUrls: new Map()
+        };
+
+        // ==================== INDEXEDDB OFFLINE STORAGE ====================
+        const DB_NAME = "MMVoiceNote_OfflineDB";
+        const DB_VERSION = 2;
+        let dbInstance = null;
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                if (dbInstance) return resolve(dbInstance);
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains("notes")) {
+                        db.createObjectStore("notes", { keyPath: "id" });
+                    }
+                    if (!db.objectStoreNames.contains("tts_cache")) {
+                        db.createObjectStore("tts_cache", { keyPath: "key" });
+                    }
+                };
+                req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function dbGetAllNotes() {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction("notes", "readonly");
+                const req = tx.objectStore("notes").getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbPutNote(note) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction("notes", "readwrite");
+                tx.objectStore("notes").put(note);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function dbDeleteNote(id) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction("notes", "readwrite");
+                tx.objectStore("notes").delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function dbGetTTSBlob(key) {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction("tts_cache", "readonly");
+                const req = tx.objectStore("tts_cache").get(key);
+                req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        async function dbPutTTSBlob(key, blob) {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction("tts_cache", "readwrite");
+                tx.objectStore("tts_cache").put({ key, blob, savedAt: Date.now() });
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+        }
+
+        // ==================== UTILITIES ====================
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toastContainer");
+            const colors = {
+                success: "bg-emerald-600 text-white",
+                error: "bg-red-600 text-white",
+                warning: "bg-amber-500 text-white",
+                info: "bg-slate-800 dark:bg-slate-700 text-white"
+            };
+            const toast = document.createElement("div");
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(-8px)";
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function escapeHtml(str = "") {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function cleanMimeType(raw) {
+            if (!raw) return "audio/webm";
+            const cleaned = raw.split(";")[0].trim().toLowerCase();
+            return cleaned.startsWith("audio/") ? cleaned : "audio/webm";
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const res = reader.result || "";
+                    resolve(String(res).split(",")[1] || "");
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function pcmToWavBlob(base64Pcm, sampleRate = 24000) {
+            const binary = atob(base64Pcm);
+            const pcmLen = binary.length;
+            const buffer = new ArrayBuffer(44 + pcmLen);
+            const view = new DataView(buffer);
+
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            };
+            writeStr(0, "RIFF");
+            view.setUint32(4, 36 + pcmLen, true);
+            writeStr(8, "WAVE");
+            writeStr(12, "fmt ");
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, "data");
+            view.setUint32(40, pcmLen, true);
+
+            const bytes = new Uint8Array(buffer, 44);
+            for (let i = 0; i < pcmLen; i++) bytes[i] = binary.charCodeAt(i);
+            return new Blob([buffer], { type: "audio/wav" });
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 2) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const res = await fetch(url, options);
+                if (res.ok) return res;
+                if ([429, 500, 502, 503, 504].includes(res.status) && attempt < maxRetries) {
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                    continue;
+                }
+                const errText = await res.text().catch(() => "");
+                throw new Error(`HTTP ${res.status}: ${errText.slice(0, 140)}`);
+            }
+        }
+
+        function formatDate(iso) {
+            try {
+                return new Date(iso).toLocaleString("my-MM", {
+                    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+                });
+            } catch {
+                return "";
+            }
+        }
+
+        // ==================== PWA & THEME ====================
+        function initPWA() {
+            const savedTheme = localStorage.getItem("mmvoicenote_theme");
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark");
+                document.getElementById("themeIcon").textContent = "☀️";
+                document.getElementById("themeLabel").textContent = "Light Mode ပြောင်းရန်";
+            }
+
+            if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+                navigator.serviceWorker.register("./sw.js").catch(() => {});
+            }
+
+            window.addEventListener("beforeinstallprompt", (e) => {
+                e.preventDefault();
+                deferredPwaPrompt = e;
+            });
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle("dark");
+            localStorage.setItem("mmvoicenote_theme", isDark ? "dark" : "light");
+            document.getElementById("themeIcon").textContent = isDark ? "☀️" : "🌙";
+            document.getElementById("themeLabel").textContent = isDark ? "Light Mode ပြောင်းရန်" : "Dark Mode ပြောင်းရန်";
+        }
+
+        // ==================== SIDEBAR & VIEW NAVIGATION ====================
+        function setSidebarOpen(open) {
+            state.sidebarOpen = open;
+            const sidebar = document.getElementById("sidebar");
+            const backdrop = document.getElementById("sidebarBackdrop");
+            const mainWrapper = document.getElementById("mainWrapper");
+
+            if (open) {
+                sidebar.classList.remove("-translate-x-full");
+                backdrop.classList.remove("hidden");
+                if (window.innerWidth >= 1024) mainWrapper.classList.add("lg:pl-72");
+            } else {
+                sidebar.classList.add("-translate-x-full");
+                backdrop.classList.add("hidden");
+                mainWrapper.classList.remove("lg:pl-72");
+            }
+        }
+
+        function switchView(view) {
+            state.activeView = view;
+            document.getElementById("viewStt").classList.toggle("hidden", view !== "stt");
+            document.getElementById("viewTts").classList.toggle("hidden", view !== "tts");
+            document.getElementById("viewNotes").classList.toggle("hidden", view !== "notes");
+
+            document.querySelectorAll(".nav-item").forEach(btn => {
+                const active = btn.dataset.nav === view;
+                btn.className = active
+                    ? "nav-item w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 transition"
+                    : "nav-item w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition";
+            });
+
+            document.querySelectorAll(".mobile-tab").forEach(btn => {
+                const active = btn.dataset.nav === view;
+                btn.className = active
+                    ? "mobile-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 transition"
+                    : "mobile-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 transition";
+            });
+
+            if (window.innerWidth < 1024) setSidebarOpen(false);
+            if (view === "stt") setTimeout(resizeCanvas, 50);
+            if (view === "notes") renderNotes();
+        }
+
+        function updateLanguageUI() {
+            document.querySelectorAll(".lang-btn").forEach(btn => {
+                const active = btn.dataset.lang === state.selectedLang;
+                btn.className = active
+                    ? "lang-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs transition"
+                    : "lang-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 transition";
+            });
+        }
+
+        function updateVoiceProfileUI() {
+            document.querySelectorAll(".voice-btn").forEach(btn => {
+                const active = btn.dataset.voice === state.selectedVoice;
+                btn.className = active
+                    ? "voice-btn p-3 rounded-2xl border-2 border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 text-left shadow-xs transition"
+                    : "voice-btn p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:border-indigo-300 text-left transition";
+            });
+        }
+
+        function updateCategoryFilterUI() {
+            document.querySelectorAll(".cat-filter-btn").forEach(btn => {
+                const active = btn.dataset.cat === state.selectedCategoryFilter;
+                btn.className = active
+                    ? "cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-emerald-600 text-white shadow-xs transition"
+                    : "cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition";
+            });
+        }
+
+        function updateNetworkUI() {
+            const online = navigator.onLine;
+            document.getElementById("networkDot").className = online ? "w-2 h-2 rounded-full bg-emerald-500" : "w-2 h-2 rounded-full bg-amber-500";
+            document.getElementById("networkText").textContent = online ? "Online" : "Offline";
+            updateCountsAndSyncUI();
+        }
+
+        function updateCountsAndSyncUI() {
+            document.getElementById("sidebarNotesCount").textContent = state.notes.length;
+            document.getElementById("mobileNotesCount").textContent = state.notes.length;
+
+            const pending = state.notes.filter(n => n.pendingSync).length;
+            const syncBtn = document.getElementById("headerSyncBtn");
+            if (pending > 0 && navigator.onLine) {
+                syncBtn.classList.remove("hidden");
+                syncBtn.classList.add("flex");
+                document.getElementById("headerSyncCount").textContent = `Sync (${pending})`;
+            } else {
+                syncBtn.classList.add("hidden");
+                syncBtn.classList.remove("flex");
+            }
+        }
+
+        // ==================== NOTES STORAGE & SEEDING ====================
+        async function loadNotes() {
+            try {
+                state.notes = await dbGetAllNotes();
+                if (state.notes.length === 0) {
+                    const sample = {
+                        id: "note-sample-1",
+                        title: "MMVoiceNote မှ ကြိုဆိုပါသည်",
+                        content: "မင်္ဂလာပါ! STT အကွက်တွင် မိုက်ခရိုဖုန်းနှိပ်၍ မြန်မာနှင့် English အသံသွင်းပြီး စာသားပြောင်းနိုင်ပါသည်။ TTS အကွက်တွင်လည်း အသံ ၆ မျိုးဖြင့် ပြန်လည်နားထောင်နိုင်ပါသည်။",
+                        category: "ကိုယ်ရေးကိုယ်တာ",
+                        lang: "bilingual",
+                        pinned: true,
+                        pendingSync: false,
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString()
+                    };
+                    await dbPutNote(sample);
+                    state.notes = [sample];
+                }
+                for (const note of state.notes) {
+                    if (note.audioBlob && !state.noteAudioUrls.has(note.id)) {
+                        state.noteAudioUrls.set(note.id, URL.createObjectURL(note.audioBlob));
+                    }
+                }
+                state.notes.sort((a, b) => (Boolean(b.pinned) - Boolean(a.pinned)) || (new Date(b.createdAt) - new Date(a.createdAt)));
+                updateCountsAndSyncUI();
+            } catch (err) {
+                console.error("Load Notes Error:", err);
+            }
+        }
+
+        async function saveNoteToDB(note, skipCloudPush = false) {
+            note.updatedAt = new Date().toISOString();
+            await dbPutNote(note);
+            const idx = state.notes.findIndex(n => n.id === note.id);
+            if (idx >= 0) state.notes[idx] = note;
+            else state.notes.unshift(note);
+
+            if (note.audioBlob && !state.noteAudioUrls.has(note.id)) {
+                state.noteAudioUrls.set(note.id, URL.createObjectURL(note.audioBlob));
+            }
+            state.notes.sort((a, b) => (Boolean(b.pinned) - Boolean(a.pinned)) || (new Date(b.createdAt) - new Date(a.createdAt)));
+            updateCountsAndSyncUI();
+
+            if (!skipCloudPush && state.user && navigator.onLine && supabaseClient) {
+                pushNoteToCloud(note).catch(() => {});
+            }
+        }
+
+        // ==================== SUPABASE AUTH & CLOUD SYNC ====================
+        async function initSupabase() {
+            if (!window.supabase || !APP_CONFIG.supabaseUrl || !APP_CONFIG.supabaseAnonKey) {
+                updateAuthUI();
+                return;
+            }
+            try {
+                supabaseClient = window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+                const { data } = await supabaseClient.auth.getSession();
+                state.user = data?.session?.user || null;
+                updateAuthUI();
+
+                if (state.user && navigator.onLine) {
+                    syncNotesWithCloud();
+                }
+
+                supabaseClient.auth.onAuthStateChange((_event, session) => {
+                    const prevId = state.user?.id || null;
+                    state.user = session?.user || null;
+                    updateAuthUI();
+                    if (state.user && state.user.id !== prevId && navigator.onLine) {
+                        syncNotesWithCloud();
+                    }
+                });
+            } catch (err) {
+                console.error("Supabase Init Error:", err);
+            }
+        }
+
+        function updateAuthUI() {
+            const guestEl = document.getElementById("sidebarAuthGuest");
+            const userEl = document.getElementById("sidebarAuthUser");
+            const headerIcon = document.getElementById("headerAuthIcon");
+            const headerText = document.getElementById("headerAuthText");
+
+            if (state.user) {
+                const email = state.user.email || "User";
+                guestEl.classList.add("hidden");
+                userEl.classList.remove("hidden");
+                document.getElementById("userEmailLabel").textContent = email;
+                document.getElementById("userAvatarBadge").textContent = email.charAt(0).toUpperCase();
+                document.getElementById("cloudSyncStatusText").textContent = state.isCloudSyncing
+                    ? "🔄 Cloud Sync လုပ်နေသည်..."
+                    : "☁️ Cloud Sync ချိတ်ဆက်ပြီး";
+                headerIcon.textContent = "☁️";
+                headerText.textContent = "Synced";
+            } else {
+                guestEl.classList.remove("hidden");
+                userEl.classList.add("hidden");
+                headerIcon.textContent = "🔐";
+                headerText.textContent = "Login";
+            }
+        }
+
+        async function pushNoteToCloud(note) {
+            if (!supabaseClient || !state.user) return;
+            await supabaseClient.from("notes").upsert({
+                id: note.id,
+                user_id: state.user.id,
+                title: note.title || "Untitled Note",
+                content: note.content || "",
+                category: note.category || "ကိုယ်ရေးကိုယ်တာ",
+                lang: note.lang || "bilingual",
+                pinned: Boolean(note.pinned),
+                created_at: note.createdAt || new Date().toISOString(),
+                updated_at: note.updatedAt || new Date().toISOString()
+            }, { onConflict: "user_id,id" });
+        }
+
+        async function deleteNoteFromCloud(noteId) {
+            if (!supabaseClient || !state.user) return;
+            await supabaseClient.from("notes").delete().eq("id", noteId).eq("user_id", state.user.id);
+        }
+
+        async function syncNotesWithCloud(showFeedback = false) {
+            if (!supabaseClient || !state.user || !navigator.onLine || state.isCloudSyncing) return;
+            state.isCloudSyncing = true;
+            updateAuthUI();
+
+            try {
+                const { data: cloudNotes, error } = await supabaseClient
+                    .from("notes")
+                    .select("*")
+                    .eq("user_id", state.user.id)
+                    .order("created_at", { ascending: false });
+
+                if (error) throw error;
+
+                const localMap = new Map(state.notes.map(n => [n.id, n]));
+                const cloudMap = new Map((cloudNotes || []).map(cn => [cn.id, cn]));
+
+                for (const cn of (cloudNotes || [])) {
+                    const local = localMap.get(cn.id);
+                    const cloudUpdated = new Date(cn.updated_at || cn.created_at).getTime();
+                    const localUpdated = local ? new Date(local.updatedAt || local.createdAt).getTime() : 0;
+
+                    if (!local || cloudUpdated > localUpdated) {
+                        const merged = {
+                            id: cn.id,
+                            title: cn.title,
+                            content: cn.content,
+                            category: cn.category || "ကိုယ်ရေးကိုယ်တာ",
+                            lang: cn.lang || "bilingual",
+                            pinned: Boolean(cn.pinned),
+                            pendingSync: false,
+                            createdAt: cn.created_at,
+                            updatedAt: cn.updated_at || cn.created_at,
+                            audioBlob: local?.audioBlob || null
+                        };
+                        localMap.set(cn.id, merged);
+                        await dbPutNote(merged);
+                    }
+                }
+
+                for (const local of localMap.values()) {
+                    if (local.id === "note-sample-1") continue;
+                    const cn = cloudMap.get(local.id);
+                    const localUpdated = new Date(local.updatedAt || local.createdAt).getTime();
+                    const cloudUpdated = cn ? new Date(cn.updated_at || cn.created_at).getTime() : 0;
+                    if (!cn || localUpdated > cloudUpdated) {
+                        await pushNoteToCloud(local);
+                    }
+                }
+
+                state.notes = Array.from(localMap.values()).sort(
+                    (a, b) => (Boolean(b.pinned) - Boolean(a.pinned)) || (new Date(b.createdAt) - new Date(a.createdAt))
+                );
+                updateCountsAndSyncUI();
+                renderNotes();
+                if (showFeedback) showToast("Cloud နှင့် Sync လုပ်ပြီးပါပြီ! ☁️", "success");
+            } catch (err) {
+                console.error("Cloud Sync Error:", err);
+                if (showFeedback) showToast("Cloud Sync မအောင်မြင်ပါ: " + err.message, "error");
+            } finally {
+                state.isCloudSyncing = false;
+                updateAuthUI();
+            }
+        }
+
+        function setAuthModalMode(mode) {
+            state.authMode = mode;
+            const loginTab = document.getElementById("authTabLogin");
+            const signupTab = document.getElementById("authTabSignup");
+            const title = document.getElementById("authModalTitle");
+            const submitBtn = document.getElementById("authSubmitBtn");
+            document.getElementById("authErrorMsg").classList.add("hidden");
+
+            if (mode === "login") {
+                title.textContent = "အကောင့်ဝင်ရန် (Login)";
+                submitBtn.textContent = "🔐 Login ဝင်မည်";
+                loginTab.className = "py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 shadow-xs transition";
+                signupTab.className = "py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition";
+            } else {
+                title.textContent = "အကောင့်အသစ် ဖွင့်ရန် (Sign Up)";
+                submitBtn.textContent = "✨ အကောင့်သစ် ဖွင့်မည်";
+                signupTab.className = "py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 shadow-xs transition";
+                loginTab.className = "py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition";
+            }
+        }
+
+        function openAuthModal() {
+            if (window.innerWidth < 1024) setSidebarOpen(false);
+            setAuthModalMode("login");
+            document.getElementById("authModal").classList.remove("hidden");
+        }
+
+        async function handleAuthSubmit(e) {
+            e.preventDefault();
+            const errEl = document.getElementById("authErrorMsg");
+            errEl.classList.add("hidden");
+
+            if (!supabaseClient) {
+                errEl.textContent = "Cloud Login စနစ် ချိတ်ဆက်မထားရသေးပါ။";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            const email = document.getElementById("authEmailInput").value.trim();
+            const password = document.getElementById("authPasswordInput").value;
+            const submitBtn = document.getElementById("authSubmitBtn");
+            const origText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = "ခေတ္တစောင့်ပါ...";
+
+            try {
+                if (state.authMode === "login") {
+                    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+                    document.getElementById("authModal").classList.add("hidden");
+                    showToast("Login အောင်မြင်ပါပြီ! ☁️", "success");
+                } else {
+                    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                    if (error) throw error;
+                    document.getElementById("authModal").classList.add("hidden");
+                    if (data?.session) {
+                        showToast("အကောင့်ဖွင့်ပြီး Login ဝင်ပြီးပါပြီ! 🎉", "success");
+                    } else {
+                        showToast("အကောင့်ဖွင့်ပြီးပါပြီ — Email တွင် Confirm လုပ်၍ Login ဝင်ပါ", "info");
+                    }
+                }
+            } catch (err) {
+                errEl.textContent = err.message || "အကောင့်ဝင်ရောက်မှု မအောင်မြင်ပါ";
+                errEl.classList.remove("hidden");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origText;
+            }
+        }
+
+        async function handleSignOut() {
+            if (!supabaseClient) return;
+            await supabaseClient.auth.signOut();
+            state.user = null;
+            updateAuthUI();
+            showToast("အကောင့်မှ ထွက်လိုက်ပါပြီ (Logout)", "info");
+        }
+
+        // ==================== AUDIO WAVEFORM & RECORDER ====================
+        function resizeCanvas() {
+            const canvas = document.getElementById("waveformCanvas");
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 300;
+            canvas.height = rect.height || 64;
+            drawIdleWaveform();
+        }
+
+        function drawIdleWaveform() {
+            const canvas = document.getElementById("waveformCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.strokeStyle = document.documentElement.classList.contains("dark") ? "#334155" : "#cbd5e1";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawLiveWaveform() {
+            if (!state.isRecording || !state.analyser) return;
+            const canvas = document.getElementById("waveformCanvas");
+            const ctx = canvas.getContext("2d");
+            const bufferLength = state.analyser.fftSize;
+            const dataArray = new Uint8Array(bufferLength);
+            state.analyser.getByteTimeDomainData(dataArray);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = "#10b981";
+            ctx.beginPath();
+
+            const sliceWidth = canvas.width / bufferLength;
+            let x = 0;
+            for (let i = 0; i < bufferLength; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = (v * canvas.height) / 2;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+                x += sliceWidth;
+            }
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+
+            state.animFrameId = requestAnimationFrame(drawLiveWaveform);
+        }
+
+        function pickSupportedMimeType() {
+            const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+            for (const type of candidates) {
+                if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) return type;
+            }
+            return "";
+        }
+
+        async function toggleRecording() {
+            if (state.isRecording) {
+                stopRecording();
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                state.mediaStream = stream;
+                const mimeType = pickSupportedMimeType();
+                state.mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+                state.audioChunks = [];
+
+                state.mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
+                };
+
+                state.mediaRecorder.onstop = async () => {
+                    const durationMs = Date.now() - state.recordStartTime;
+                    const finalMime = state.mediaRecorder.mimeType || "audio/webm";
+                    const audioBlob = new Blob(state.audioChunks, { type: finalMime });
+                    cleanupRecorderResources();
+
+                    if (durationMs < 800 || audioBlob.size < 400) {
+                        showToast("အသံအလွန်တိုနေပါသည်။ ၁ စက္ကန့်ထက်ပို၍ ပြောပေးပါ။", "warning");
+                        return;
+                    }
+                    await processRecordedAudio(audioBlob, finalMime);
+                };
+
+                // Setup Web Audio Analyser for live waveform
+                state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = state.audioContext.createMediaStreamSource(stream);
+                state.analyser = state.audioContext.createAnalyser();
+                state.analyser.fftSize = 1024;
+                source.connect(state.analyser);
+
+                state.mediaRecorder.start();
+                state.isRecording = true;
+                state.recordStartTime = Date.now();
+                updateRecordingUI(true);
+                drawLiveWaveform();
+
+                state.recordTimerInterval = setInterval(() => {
+                    const sec = Math.floor((Date.now() - state.recordStartTime) / 1000);
+                    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+                    const s = String(sec % 60).padStart(2, "0");
+                    document.getElementById("recordTimer").textContent = `${m}:${s}`;
+                }, 250);
+
+            } catch (err) {
+                showToast("မိုက်ခရိုဖုန်း အသုံးပြုခွင့် (Permission) ခွင့်ပြုပေးပါ", "error");
+            }
+        }
+
+        function stopRecording() {
+            if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
+                state.mediaRecorder.stop();
+            }
+            state.isRecording = false;
+            updateRecordingUI(false);
+        }
+
+        function cleanupRecorderResources() {
+            clearInterval(state.recordTimerInterval);
+            cancelAnimationFrame(state.animFrameId);
+            if (state.mediaStream) state.mediaStream.getTracks().forEach(t => t.stop());
+            if (state.audioContext) state.audioContext.close().catch(() => {});
+            state.mediaStream = null;
+            state.audioContext = null;
+            state.analyser = null;
+            drawIdleWaveform();
+        }
+
+        function updateRecordingUI(recording) {
+            const btn = document.getElementById("recordBtn");
+            const micIcon = document.getElementById("micIcon");
+            const stopIcon = document.getElementById("stopIcon");
+            const status = document.getElementById("recordStatusText");
+
+            if (recording) {
+                btn.className = "w-20 h-20 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xl flex items-center justify-center recording-pulse transition";
+                micIcon.classList.add("hidden");
+                stopIcon.classList.remove("hidden");
+                status.textContent = "🔴 အသံဖမ်းနေပါသည်... ရပ်ရန် ထပ်နှိပ်ပါ";
+            } else {
+                btn.className = "w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl shadow-emerald-500/30 flex items-center justify-center active:scale-95 transition";
+                micIcon.classList.remove("hidden");
+                stopIcon.classList.add("hidden");
+                status.textContent = "အသံစတင်ဖမ်းရန် မိုက်ခရိုဖုန်းခလုတ်ကို နှိပ်ပါ";
+            }
+        }
+
+        // ==================== STT API ENGINE ====================
+        async function processRecordedAudio(audioBlob, rawMimeType) {
+            state.currentRecordedBlob = audioBlob;
+            if (state.currentRecordedUrl) URL.revokeObjectURL(state.currentRecordedUrl);
+            state.currentRecordedUrl = URL.createObjectURL(audioBlob);
+            document.getElementById("sttAudioPlayer").src = state.currentRecordedUrl;
+            document.getElementById("sttAudioPreviewWrap").classList.remove("hidden");
+
+            // Offline Queue Handling
+            if (!navigator.onLine) {
+                const offlineNote = {
+                    id: "note-" + Date.now(),
+                    title: "⏳ Offline အသံမှတ်စု (" + formatDate(new Date().toISOString()) + ")",
+                    content: "(အင်တာနက် ပြန်ရချိန်တွင် အလိုအလျောက် စာသားပြောင်းပေးပါမည်)",
+                    category: document.getElementById("sttCategorySelect").value,
+                    lang: state.selectedLang,
+                    pinned: false,
+                    pendingSync: true,
+                    audioBlob,
+                    createdAt: new Date().toISOString()
+                };
+                await saveNoteToDB(offlineNote, true);
+                showToast("Offline ဖြစ်နေ၍ အသံဖိုင်ကို သိမ်းထားပါပြီ (Online ပြန်ရလျှင် Sync ပေးမည်)", "warning");
+                return;
+            }
+
+            const bar = document.getElementById("sttProcessingBar");
+            bar.classList.remove("hidden");
+
+            try {
+                const result = await transcribeBlob(audioBlob, rawMimeType, state.selectedLang);
+                if (!result.text) {
+                    showToast("အသံမရှင်းလင်းပါ — ကျေးဇူးပြု၍ ပိုမိုရှင်းလင်းစွာ ပြန်ပြောကြည့်ပါ", "warning");
+                } else {
+                    if (result.title && !document.getElementById("sttTitleInput").value.trim()) {
+                        document.getElementById("sttTitleInput").value = result.title;
+                    }
+                    const existing = document.getElementById("sttOutputText").value.trim();
+                    document.getElementById("sttOutputText").value = existing ? `${existing}\n${result.text}` : result.text;
+                    showToast("အသံမှ စာသားပြောင်းပြီးပါပြီ! ✨", "success");
+                }
+            } catch (err) {
+                console.error("STT Error:", err);
+                showToast("စာသားပြောင်းမရပါ: " + err.message, "error");
+            } finally {
+                bar.classList.add("hidden");
+            }
+        }
+
+        async function transcribeBlob(audioBlob, rawMimeType, language) {
+            const mimeType = cleanMimeType(rawMimeType || audioBlob.type);
+
+            // Production Mode: Python FastAPI Backend
+            if (APP_CONFIG.useBackend && APP_CONFIG.backendBaseUrl) {
+                const formData = new FormData();
+                const ext = mimeType.includes("mp4") ? "m4a" : mimeType.includes("mpeg") ? "mp3" : "webm";
+                formData.append("file", audioBlob, `recording.${ext}`);
+                formData.append("language", language || "bilingual");
+
+                const res = await fetchWithRetry(`${APP_CONFIG.backendBaseUrl.replace(/\/$/, "")}/api/stt`, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+                return { title: (data.title || "").trim(), text: (data.text || "").trim() };
+            }
+
+            // Direct Preview Mode
+            const base64Audio = await blobToBase64(audioBlob);
+            const langMap = {
+                my: "Transcribe this audio accurately into Myanmar Unicode only.",
+                en: "Transcribe this audio accurately into English only.",
+                bilingual: "Transcribe this audio accurately in Myanmar Unicode and English (Bilingual) exactly as spoken."
+            };
+            const prompt = `${langMap[language] || langMap.bilingual} Fix minor punctuation and create a short 3-6 word title. Return strictly valid JSON: {"title": "...", "text": "..."}.`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${APP_CONFIG.geminiTextModel}:generateContent?key=${APP_CONFIG.geminiApiKey}`;
+            const res = await fetchWithRetry(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType, data: base64Audio } }
+                        ]
+                    }],
+                    generationConfig: { responseMimeType: "application/json" }
+                })
+            });
+
+            const data = await res.json();
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            const rawText = parts.find(p => p.text)?.text || "";
+            try {
+                const parsed = JSON.parse(rawText.replace(/^```json\s*|```$/gi, "").trim());
+                return { title: (parsed.title || "").trim(), text: (parsed.text || "").trim() };
+            } catch {
+                return { title: "", text: rawText.trim() };
+            }
+        }
+
+        async function syncAllPendingNotes() {
+            if (!navigator.onLine) return;
+            const pendingNotes = state.notes.filter(n => n.pendingSync && n.audioBlob);
+            if (pendingNotes.length === 0) return;
+
+            showToast(`Offline အသံမှတ်စု ${pendingNotes.length} ခုကို AI Sync လုပ်နေသည်...`, "info");
+            for (const note of pendingNotes) {
+                try {
+                    const res = await transcribeBlob(note.audioBlob, note.audioBlob.type, note.lang || "bilingual");
+                    if (res.text) {
+                        note.title = res.title || note.title.replace("⏳ Offline ", "");
+                        note.content = res.text;
+                        note.pendingSync = false;
+                        await saveNoteToDB(note);
+                    }
+                } catch (err) {
+                    console.error("Pending Sync Error:", err);
+                }
+            }
+            renderNotes();
+            showToast("Offline မှတ်စုများ Sync ပြီးစီးပါပြီ! ✅", "success");
+        }
+
+        // ==================== TTS API ENGINE ====================
+        async function generateAndPlayTTS() {
+            const text = document.getElementById("ttsInputText").value.trim();
+            if (!text) {
+                showToast("အသံပြောင်းရန် စာသားအရင် ရိုက်ထည့်ပါ", "warning");
+                return;
+            }
+
+            const profileId = state.selectedVoice;
+            const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.youth_female;
+            const speed = parseFloat(document.getElementById("ttsSpeedSelect").value) || 1.0;
+            const cacheKey = `${profileId}::${text}`;
+
+            const btn = document.getElementById("ttsGenerateBtn");
+            const btnText = document.getElementById("ttsBtnText");
+            btn.disabled = true;
+            btnText.textContent = "အသံထုတ်လုပ်နေပါသည်...";
+
+            try {
+                let wavBlob = await dbGetTTSBlob(cacheKey);
+
+                if (!wavBlob) {
+                    if (!navigator.onLine) {
+                        speakWithBrowserFallback(text, speed);
+                        showToast("Offline ဖြစ်နေ၍ Browser Native Voice ဖြင့် ဖတ်ပြနေသည်", "info");
+                        return;
+                    }
+
+                    if (APP_CONFIG.useBackend && APP_CONFIG.backendBaseUrl) {
+                        const res = await fetchWithRetry(`${APP_CONFIG.backendBaseUrl.replace(/\/$/, "")}/api/tts`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ text, voiceProfile: profileId })
+                        });
+                        wavBlob = await res.blob();
+                    } else {
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${APP_CONFIG.geminiTtsModel}:generateContent?key=${APP_CONFIG.geminiApiKey}`;
+                        const res = await fetchWithRetry(url, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                contents: [{
+                                    parts: [{ text: `${profile.stylePrompt}. Read the following text clearly and naturally in its original language without adding extra words:\n\n${text}` }]
+                                }],
+                                generationConfig: {
+                                    responseModalities: ["AUDIO"],
+                                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: profile.voiceName } } }
+                                },
+                                model: APP_CONFIG.geminiTtsModel
+                            })
+                        });
+                        const data = await res.json();
+                        const parts = data?.candidates?.[0]?.content?.parts || [];
+                        const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+                        if (!audioPart) throw new Error("AI မှ အသံဒေတာ ပြန်မပို့ပါ");
+
+                        const rateMatch = String(audioPart.inlineData.mimeType || "").match(/rate=(\d+)/);
+                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                        wavBlob = pcmToWavBlob(audioPart.inlineData.data, sampleRate);
+                    }
+                    await dbPutTTSBlob(cacheKey, wavBlob);
+                }
+
+                if (state.currentTtsUrl) URL.revokeObjectURL(state.currentTtsUrl);
+                state.currentTtsUrl = URL.createObjectURL(wavBlob);
+
+                const player = document.getElementById("ttsAudioPlayer");
+                player.src = state.currentTtsUrl;
+                player.playbackRate = speed;
+                document.getElementById("ttsDownloadLink").href = state.currentTtsUrl;
+                document.getElementById("ttsDownloadLink").download = `MMVoiceNote_${profileId}.wav`;
+                document.getElementById("ttsResultLabel").textContent = `🎧 ${profile.label} (${speed}x)`;
+                document.getElementById("ttsOutputCard").classList.remove("hidden");
+                document.getElementById("ttsStopBtn").classList.remove("hidden");
+                player.play().catch(() => {});
+                showToast("အသံထုတ်လုပ်ပြီးပါပြီ! 🔊", "success");
+
+            } catch (err) {
+                console.error("TTS Error:", err);
+                showToast("TTS မအောင်မြင်ပါ — Browser Voice ဖြင့် ပြောင်းဖတ်ပေးနေသည်", "warning");
+                speakWithBrowserFallback(text, speed);
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = "အသံထုတ်ပြီး ဖတ်ပြမည်";
+            }
+        }
+
+        function speakWithBrowserFallback(text, rate = 1.0) {
+            if (!("speechSynthesis" in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = rate;
+            utter.lang = /[\u1000-\u109F]/.test(text) ? "my-MM" : "en-US";
+            document.getElementById("ttsStopBtn").classList.remove("hidden");
+            utter.onend = () => document.getElementById("ttsStopBtn").classList.add("hidden");
+            window.speechSynthesis.speak(utter);
+        }
+
+        // ==================== AI CLEAN & SUMMARIZE ====================
+        async function transformSttText(action) {
+            const textarea = document.getElementById("sttOutputText");
+            const text = textarea.value.trim();
+            if (!text) return showToast("ပြုပြင်ရန် စာသားမရှိသေးပါ", "warning");
+            if (!navigator.onLine) return showToast("AI သန့်စင်/အနှစ်ချုပ်ရန် အင်တာနက်လိုအပ်ပါသည်", "warning");
+
+            showToast(action === "clean" ? "✨ စာသားသန့်စင်နေသည်..." : "📝 အနှစ်ချုပ်ထုတ်နေသည်...", "info");
+            try {
+                let resultText = "";
+                if (APP_CONFIG.useBackend && APP_CONFIG.backendBaseUrl) {
+                    const res = await fetchWithRetry(`${APP_CONFIG.backendBaseUrl.replace(/\/$/, "")}/api/transform`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text, action })
+                    });
+                    const data = await res.json();
+                    resultText = (data.text || "").trim();
+                } else {
+                    const prompt = action === "clean"
+                        ? `Clean up grammar, spelling, and punctuation while preserving the original language(s) (Myanmar Unicode / English). Return ONLY the cleaned text:\n\n${text}`
+                        : `Summarize into concise bullet points in the same language(s) (Myanmar Unicode / English). Return ONLY the summary:\n\n${text}`;
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${APP_CONFIG.geminiTextModel}:generateContent?key=${APP_CONFIG.geminiApiKey}`;
+                    const res = await fetchWithRetry(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const data = await res.json();
+                    resultText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+                }
+                if (resultText) {
+                    textarea.value = resultText;
+                    showToast("ပြီးစီးပါပြီ! ✨", "success");
+                }
+            } catch (err) {
+                showToast("AI ပြုပြင်မှု မအောင်မြင်ပါ: " + err.message, "error");
+            }
+        }
+
+        // ==================== NOTES RENDERING & ACTIONS ====================
+        function renderNotes() {
+            const container = document.getElementById("notesListContainer");
+            const emptyEl = document.getElementById("notesEmptyState");
+            const q = state.searchQuery.toLowerCase();
+
+            const filtered = state.notes.filter(n => {
+                const matchCat = state.selectedCategoryFilter === "all" || n.category === state.selectedCategoryFilter;
+                const matchQ = !q || (n.title || "").toLowerCase().includes(q) || (n.content || "").toLowerCase().includes(q);
+                return matchCat && matchQ;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = "";
+                emptyEl.classList.remove("hidden");
+                return;
+            }
+            emptyEl.classList.add("hidden");
+
+            container.innerHTML = filtered.map(note => {
+                const audioUrl = state.noteAudioUrls.get(note.id);
+                return `
+                    <article class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-xs border ${note.pinned ? "border-emerald-300 dark:border-emerald-800" : "border-slate-200 dark:border-slate-800"} flex flex-col justify-between gap-3">
+                        <div class="space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(note.category || "ကိုယ်ရေးကိုယ်တာ")}</span>
+                                        ${note.pendingSync ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800">⏳ Offline Pending</span>` : ""}
+                                        <span class="text-[10px] text-slate-400">${formatDate(note.createdAt)}</span>
+                                    </div>
+                                    <h3 class="font-bold text-sm text-slate-900 dark:text-white leading-snug">${escapeHtml(note.title || "Untitled Note")}</h3>
+                                </div>
+                                <button onclick="togglePinNote('${note.id}')" class="p-1.5 rounded-xl text-sm ${note.pinned ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700" : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"}" title="Pin Note">📌</button>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap leading-relaxed line-clamp-5">${escapeHtml(note.content || "")}</p>
+                            ${audioUrl ? `<audio src="${audioUrl}" controls class="w-full h-8 mt-2"></audio>` : ""}
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                            <div class="flex items-center gap-1">
+                                <button onclick="sendNoteToTts('${note.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 transition">🔊 ဖတ်ပြ</button>
+                                <button onclick="openEditNote('${note.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">✏️ ပြင်</button>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button onclick="shareNote('${note.id}')" class="p-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Share">📤</button>
+                                <button onclick="copyNote('${note.id}')" class="p-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Copy">📋</button>
+                                <button onclick="openDeleteNote('${note.id}')" class="p-1.5 rounded-xl text-xs bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400" title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        window.togglePinNote = async (id) => {
+            const note = state.notes.find(n => n.id === id);
+            if (!note) return;
+            note.pinned = !note.pinned;
+            await saveNoteToDB(note);
+            renderNotes();
+        };
+
+        window.sendNoteToTts = (id) => {
+            const note = state.notes.find(n => n.id === id);
+            if (!note) return;
+            document.getElementById("ttsInputText").value = note.content || "";
+            document.getElementById("ttsCharCount").textContent = `${(note.content || "").length} စာလုံး`;
+            switchView("tts");
+            showToast("TTS အကွက်သို့ ပို့ပြီးပါပြီ — အသံရွေး၍ နားထောင်နိုင်ပါသည်", "info");
+        };
+
+        window.openEditNote = (id) => {
+            const note = state.notes.find(n => n.id === id);
+            if (!note) return;
+            state.editingNoteId = id;
+            document.getElementById("editTitleInput").value = note.title || "";
+            document.getElementById("editCategorySelect").value = note.category || "ကိုယ်ရေးကိုယ်တာ";
+            document.getElementById("editContentInput").value = note.content || "";
+            document.getElementById("editModal").classList.remove("hidden");
+        };
+
+        window.openDeleteNote = (id) => {
+            state.deletingNoteId = id;
+            document.getElementById("deleteModal").classList.remove("hidden");
+        };
+
+        window.copyNote = async (id) => {
+            const note = state.notes.find(n => n.id === id);
+            if (!note) return;
+            await navigator.clipboard.writeText(`${note.title}\n\n${note.content}`);
+            showToast("Copy ကူးပြီးပါပြီ 📋", "success");
+        };
+
+        window.shareNote = async (id) => {
+            const note = state.notes.find(n => n.id === id);
+            if (!note) return;
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: note.title, text: note.content });
+                } catch {}
+            } else {
+                await window.copyNote(id);
+            }
+        };
+
+        // ==================== INIT & EVENT BINDINGS ====================
+        window.addEventListener("DOMContentLoaded", async () => {
+            initPWA();
+            await loadNotes();
+            updateLanguageUI();
+            updateVoiceProfileUI();
+            updateCategoryFilterUI();
+            updateNetworkUI();
+            await initSupabase();
+            switchView("stt");
+            resizeCanvas();
+
+            if (window.innerWidth >= 1024) setSidebarOpen(true);
+
+            // Sidebar & Navigation
+            document.getElementById("openSidebarBtn").addEventListener("click", () => setSidebarOpen(!state.sidebarOpen));
+            document.getElementById("closeSidebarBtn").addEventListener("click", () => setSidebarOpen(false));
+            document.getElementById("sidebarBackdrop").addEventListener("click", () => setSidebarOpen(false));
+            document.querySelectorAll("[data-nav]").forEach(btn => {
+                btn.addEventListener("click", () => switchView(btn.dataset.nav));
+            });
+
+            // Auth & Cloud Sync Controls
+            document.getElementById("sidebarLoginBtn").addEventListener("click", openAuthModal);
+            document.getElementById("headerAuthBtn").addEventListener("click", () => {
+                if (state.user) syncNotesWithCloud(true);
+                else openAuthModal();
+            });
+            document.getElementById("sidebarCloudSyncNowBtn").addEventListener("click", () => syncNotesWithCloud(true));
+            document.getElementById("sidebarLogoutBtn").addEventListener("click", handleSignOut);
+            document.getElementById("closeAuthModalBtn").addEventListener("click", () => document.getElementById("authModal").classList.add("hidden"));
+            document.getElementById("authTabLogin").addEventListener("click", () => setAuthModalMode("login"));
+            document.getElementById("authTabSignup").addEventListener("click", () => setAuthModalMode("signup"));
+            document.getElementById("authForm").addEventListener("submit", handleAuthSubmit);
+
+            // Theme & PWA Install
+            document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+            document.getElementById("installPwaBtn").addEventListener("click", async () => {
+                if (deferredPwaPrompt) {
+                    deferredPwaPrompt.prompt();
+                    await deferredPwaPrompt.userChoice;
+                    deferredPwaPrompt = null;
+                } else {
+                    showToast("Browser Menu မှ 'Add to Home Screen / Install App' ကို ရွေးချယ်ထည့်သွင်းနိုင်ပါသည် 📲", "info");
+                }
+            });
+
+            // Backup & Restore (.json)
+            document.getElementById("exportBackupBtn").addEventListener("click", () => {
+                const exportData = state.notes.map(({ audioBlob, ...rest }) => rest);
+                const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = `MMVoiceNote_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                showToast("Backup ဖိုင် ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ 💾", "success");
+            });
+
+            document.getElementById("importBackupInput").addEventListener("change", async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const imported = JSON.parse(await file.text());
+                    if (!Array.isArray(imported)) throw new Error("Invalid format");
+                    for (const item of imported) {
+                        if (item && item.id) await saveNoteToDB(item);
+                    }
+                    renderNotes();
+                    showToast(`မှတ်စု ${imported.length} ခု ပြန်ထည့်ပြီးပါပြီ! 📂`, "success");
+                } catch {
+                    showToast("Backup ဖိုင် ဖတ်မရပါ (.json စစ်ဆေးပါ)", "error");
+                }
+                e.target.value = "";
+            });
+
+            // STT Controls
+            document.querySelectorAll(".lang-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    state.selectedLang = btn.dataset.lang;
+                    updateLanguageUI();
+                });
+            });
+            document.getElementById("recordBtn").addEventListener("click", toggleRecording);
+            document.getElementById("audioUploadInput").addEventListener("change", async (e) => {
+                const file = e.target.files?.[0];
+                if (file) await processRecordedAudio(file, file.type);
+                e.target.value = "";
+            });
+            document.getElementById("sttCleanBtn").addEventListener("click", () => transformSttText("clean"));
+            document.getElementById("sttSummarizeBtn").addEventListener("click", () => transformSttText("summarize"));
+            document.getElementById("sttCopyBtn").addEventListener("click", async () => {
+                const txt = document.getElementById("sttOutputText").value.trim();
+                if (!txt) return;
+                await navigator.clipboard.writeText(txt);
+                showToast("Copy ကူးပြီးပါပြီ 📋", "success");
+            });
+            document.getElementById("sttSendToTtsBtn").addEventListener("click", () => {
+                const txt = document.getElementById("sttOutputText").value.trim();
+                if (!txt) return showToast("TTS ပို့ရန် စာသားမရှိသေးပါ", "warning");
+                document.getElementById("ttsInputText").value = txt;
+                document.getElementById("ttsCharCount").textContent = `${txt.length} စာလုံး`;
+                switchView("tts");
+            });
+            document.getElementById("sttClearBtn").addEventListener("click", () => {
+                document.getElementById("sttTitleInput").value = "";
+                document.getElementById("sttOutputText").value = "";
+                document.getElementById("recordTimer").textContent = "00:00";
+                document.getElementById("sttAudioPreviewWrap").classList.add("hidden");
+                state.currentRecordedBlob = null;
+            });
+            document.getElementById("sttSaveNoteBtn").addEventListener("click", async () => {
+                const content = document.getElementById("sttOutputText").value.trim();
+                if (!content) return showToast("သိမ်းရန် စာသားမရှိသေးပါ", "warning");
+                const title = document.getElementById("sttTitleInput").value.trim() || content.slice(0, 32) + "...";
+                const note = {
+                    id: "note-" + Date.now(),
+                    title,
+                    content,
+                    category: document.getElementById("sttCategorySelect").value,
+                    lang: state.selectedLang,
+                    pinned: false,
+                    pendingSync: false,
+                    audioBlob: state.currentRecordedBlob || null,
+                    createdAt: new Date().toISOString()
+                };
+                await saveNoteToDB(note);
+                showToast("မှတ်စု သိမ်းဆည်းပြီးပါပြီ! 💾", "success");
+                document.getElementById("sttClearBtn").click();
+            });
+
+            // TTS Controls
+            document.querySelectorAll(".voice-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    state.selectedVoice = btn.dataset.voice;
+                    updateVoiceProfileUI();
+                });
+            });
+            document.getElementById("ttsInputText").addEventListener("input", (e) => {
+                document.getElementById("ttsCharCount").textContent = `${e.target.value.length} စာလုံး`;
+            });
+            document.getElementById("ttsNewTextBtn").addEventListener("click", () => {
+                document.getElementById("ttsInputText").value = "";
+                document.getElementById("ttsCharCount").textContent = "0 စာလုံး";
+                document.getElementById("ttsInputText").focus();
+            });
+            document.getElementById("ttsGenerateBtn").addEventListener("click", generateAndPlayTTS);
+            document.getElementById("ttsStopBtn").addEventListener("click", () => {
+                const player = document.getElementById("ttsAudioPlayer");
+                player.pause();
+                player.currentTime = 0;
+                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+                document.getElementById("ttsStopBtn").classList.add("hidden");
+            });
+            document.getElementById("ttsSpeedSelect").addEventListener("change", (e) => {
+                document.getElementById("ttsAudioPlayer").playbackRate = parseFloat(e.target.value) || 1.0;
+            });
+            document.getElementById("ttsSaveAsNoteBtn").addEventListener("click", async () => {
+                const content = document.getElementById("ttsInputText").value.trim();
+                if (!content) return;
+                await saveNoteToDB({
+                    id: "note-" + Date.now(),
+                    title: "🔊 TTS မှတ်စု — " + content.slice(0, 24),
+                    content,
+                    category: "ကိုယ်ရေးကိုယ်တာ",
+                    lang: "bilingual",
+                    pinned: false,
+                    pendingSync: false,
+                    createdAt: new Date().toISOString()
+                });
+                showToast("မှတ်စုအဖြစ် သိမ်းဆည်းပြီးပါပြီ! 💾", "success");
+            });
+
+            // Notes Filter, Edit & Delete Modals
+            document.getElementById("noteSearchInput").addEventListener("input", (e) => {
+                state.searchQuery = e.target.value;
+                renderNotes();
+            });
+            document.querySelectorAll(".cat-filter-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    state.selectedCategoryFilter = btn.dataset.cat;
+                    updateCategoryFilterUI();
+                    renderNotes();
+                });
+            });
+            document.getElementById("closeEditModalBtn").addEventListener("click", () => document.getElementById("editModal").classList.add("hidden"));
+            document.getElementById("cancelEditBtn").addEventListener("click", () => document.getElementById("editModal").classList.add("hidden"));
+            document.getElementById("saveEditBtn").addEventListener("click", async () => {
+                const note = state.notes.find(n => n.id === state.editingNoteId);
+                if (!note) return;
+                note.title = document.getElementById("editTitleInput").value.trim() || "Untitled Note";
+                note.category = document.getElementById("editCategorySelect").value;
+                note.content = document.getElementById("editContentInput").value.trim();
+                await saveNoteToDB(note);
+                document.getElementById("editModal").classList.add("hidden");
+                renderNotes();
+                showToast("မှတ်စု ပြင်ဆင်ပြီးပါပြီ ✅", "success");
+            });
+            document.getElementById("cancelDeleteBtn").addEventListener("click", () => document.getElementById("deleteModal").classList.add("hidden"));
+            document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+                if (state.deletingNoteId) {
+                    const id = state.deletingNoteId;
+                    state.notes = state.notes.filter(n => n.id !== id);
+                    await dbDeleteNote(id);
+                    if (state.user && navigator.onLine && supabaseClient) {
+                        deleteNoteFromCloud(id).catch(() => {});
+                    }
+                    if (state.noteAudioUrls.has(id)) {
+                        URL.revokeObjectURL(state.noteAudioUrls.get(id));
+                        state.noteAudioUrls.delete(id);
+                    }
+                    state.deletingNoteId = null;
+                    document.getElementById("deleteModal").classList.add("hidden");
+                    updateCountsAndSyncUI();
+                    renderNotes();
+                    showToast("မှတ်စု ဖျက်လိုက်ပါပြီ", "info");
+                }
+            });
+
+            // Network & Resize Listeners
+            document.getElementById("headerSyncBtn").addEventListener("click", syncAllPendingNotes);
+            window.addEventListener("online", () => {
+                updateNetworkUI();
+                syncAllPendingNotes();
+                if (state.user) syncNotesWithCloud();
+            });
+            window.addEventListener("offline", updateNetworkUI);
+            window.addEventListener("resize", resizeCanvas);
+        });
+    </script>
+</body>
+</html>
